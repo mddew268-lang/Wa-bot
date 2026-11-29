@@ -53,6 +53,16 @@ module.exports = {
 ➤ .toimg
 
 ╭━━━━━━━━━━━━━━━━━━╮
+⚙️ SETTINGS & AUTO FEATURES
+╰━━━━━━━━━━━━━━━━━━╯
+
+➤ .autoreply on/off
+➤ .autoai on/off
+➤ .autovoice on/off (Coming Soon)
+➤ .autosticker on/off (Coming Soon)
+➤ .autoreact on/off (Coming Soon)
+
+╭━━━━━━━━━━━━━━━━━━╮
 🔥 POWERED BY DEW MD
 💗 PINK EDITION
 ╰━━━━━━━━━━━━━━━━━━╯
