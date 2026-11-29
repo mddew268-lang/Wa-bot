@@ -1,14 +1,18 @@
 module.exports = {
-name: "menu",
-description: "Show all bot commands",
+  name: "menu",
+  description: "Show all bot commands",
 
-async execute(sock, msg, args) {
+  async execute(sock, msg, args) {
 
-return `
+    return {
+      type: "image",
 
+      url: "https://i.ibb.co/Z0Qcm9N/DEW-MD-MENU-Banner.png",
+
+      caption: `
 ╭━━━━━━━━━━━━━━━━━━╮
 👑 DEW MD 👑
-V1.0
+💗 V1.0 PINK EDITION
 ╰━━━━━━━━━━━━━━━━━━╯
 
 👤 USER COMMANDS
@@ -50,7 +54,9 @@ V1.0
 
 ╭━━━━━━━━━━━━━━━━━━╮
 🔥 POWERED BY DEW MD
+💗 PINK EDITION
 ╰━━━━━━━━━━━━━━━━━━╯
-`;
-}
+`
+    };
+  }
 };
