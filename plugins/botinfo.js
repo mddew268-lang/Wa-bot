@@ -9,7 +9,7 @@ module.exports = {
 ╰━━━━━━━━━━━━━━━━━━╯
 
 🤖 Bot Name: DEW MD
-⚡ Version: 2.0
+⚡ Version: 1.0
 📡 Platform: WhatsApp Cloud API
 🟢 Status: Online
 👑 Developer: DEW
