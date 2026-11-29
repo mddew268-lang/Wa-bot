@@ -1,59 +1,60 @@
 module.exports = {
-name: "ai",
-description: "AI Chat Assistant",
+  name: "ai",
+  description: "DEW MD AI Chat Assistant",
 
-async execute(sock, msg, args) {
-const question = args.join(" ").trim();
+  async execute(sock, msg, args) {
+    const question = args.join(" ").trim();
 
-if (!question) {
-  return "🤖 DEW MD AI\n\nUsage: .ai ඔයා කවුද?";
-}
-
-if (!process.env.OPENAI_API_KEY) {
-  return "❌ AI API Key is not configured!";
-}
-
-try {
-  const response = await fetch(
-    "https://api.openai.com/v1/responses",
-    {
-      method: "POST",
-
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`
-      },
-
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-6.2-astra",
-        instructions:
-          "You are DEW MD AI. Answer helpfully in Sinhala or English depending on the user's language. Keep answers clear and friendly.",
-        input: question,
-        max_output_tokens: 500
-      })
+    if (!question) {
+      return "🤖 DEW MD AI\n\nUsage: .ai ඔයා කවුද?";
     }
-  );
 
-  if (!response.ok) {
-    console.error("AI API Error:", await response.text());
-    return "❌ AI Service Error. Try again later.";
+    if (!process.env.GROQ_API_KEY) {
+      return "❌ Groq API Key is not configured!";
+    }
+
+    try {
+      const response = await fetch(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${process.env.GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+            messages: [
+              {
+                role: "system",
+                content:
+                  "You are DEW MD AI. Answer helpfully in Sinhala or English depending on the user's language. Keep answers clear and friendly."
+              },
+              {
+                role: "user",
+                content: question
+              }
+            ],
+            max_tokens: 500,
+            temperature: 0.7
+          })
+        }
+      );
+
+      if (!response.ok) {
+        console.error("Groq API Error:", await response.text());
+        return "❌ AI Service Error. Try again later.";
+      }
+
+      const data = await response.json();
+
+      const answer = data.choices?.[0]?.message?.content;
+
+      return answer || "❌ No AI response received.";
+
+    } catch (error) {
+      console.error("AI Error:", error);
+      return "❌ AI Connection Failed!";
+    }
   }
-
-  const data = await response.json();
-
-  const answer = data.output
-    ?.filter(item => item.type === "message")
-    .flatMap(item => item.content || [])
-    .filter(item => item.type === "output_text")
-    .map(item => item.text)
-    .join("\n");
-
-  return answer || "❌ No AI response received.";
-
-} catch (error) {
-  console.error("AI Error:", error);
-  return "❌ AI Connection Failed!";
-}
-
-}
 };
