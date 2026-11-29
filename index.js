@@ -62,13 +62,44 @@ function loadPlugins() {
 loadPlugins();
 
 // =================================
+// AUTO REPLY SETTINGS
+// =================================
+
+const settingsFile = path.join(__dirname, "settings.json");
+
+function getSettings() {
+  try {
+    if (fs.existsSync(settingsFile)) {
+      return JSON.parse(fs.readFileSync(settingsFile, "utf8"));
+    }
+  } catch (error) {
+    console.error("Settings Error:", error);
+  }
+
+  return {
+    autoreply: false
+  };
+}
+
+function saveSettings(settings) {
+  fs.writeFileSync(
+    settingsFile,
+    JSON.stringify(settings, null, 2)
+  );
+}
+
+let settings = getSettings();
+
+// =================================
 // HOME ROUTE
 // =================================
 
 app.get("/", (req, res) => {
-  res.send(`<h1>👑 ${BOT_NAME}</h1>
-  <h2>V1.0 ONLINE</h2>
-  <p>WhatsApp Bot Server Running!</p>`);
+  res.send(`
+    <h1>👑 ${BOT_NAME}</h1>
+    <h2>V1.0 PINK EDITION</h2>
+    <p>WhatsApp Bot Server Running!</p>
+  `);
 });
 
 // =================================
@@ -81,6 +112,7 @@ app.get("/status", (req, res) => {
     version: "1.0.0",
     status: "ONLINE",
     plugins: plugins.size,
+    autoreply: settings.autoreply,
     commands: [...plugins.keys()]
   });
 });
@@ -146,7 +178,10 @@ function getWhatsAppURL() {
 // =================================
 
 async function sendMessage(to, message) {
-  if (!process.env.ACCESS_TOKEN || !process.env.PHONE_NUMBER_ID) {
+  if (
+    !process.env.ACCESS_TOKEN ||
+    !process.env.PHONE_NUMBER_ID
+  ) {
     console.error("WhatsApp credentials missing!");
     return;
   }
@@ -171,7 +206,10 @@ async function sendMessage(to, message) {
   });
 
   if (!response.ok) {
-    console.error("WhatsApp API Error:", await response.text());
+    console.error(
+      "WhatsApp API Error:",
+      await response.text()
+    );
   }
 }
 
@@ -180,7 +218,10 @@ async function sendMessage(to, message) {
 // =================================
 
 async function sendImage(to, imageUrl, caption = "") {
-  if (!process.env.ACCESS_TOKEN || !process.env.PHONE_NUMBER_ID) {
+  if (
+    !process.env.ACCESS_TOKEN ||
+    !process.env.PHONE_NUMBER_ID
+  ) {
     console.error("WhatsApp credentials missing!");
     return;
   }
@@ -206,7 +247,10 @@ async function sendImage(to, imageUrl, caption = "") {
   });
 
   if (!response.ok) {
-    console.error("WhatsApp Image Error:", await response.text());
+    console.error(
+      "WhatsApp Image Error:",
+      await response.text()
+    );
   }
 }
 
@@ -242,35 +286,104 @@ async function handleMessage(msg) {
   const from = msg.from;
   const text = msg.text?.body?.trim();
 
-  if (!from || !text || !text.startsWith(PREFIX)) {
+  if (!from || !text) {
     return;
   }
 
-  const parts = text
-    .slice(PREFIX.length)
-    .trim()
-    .split(/\s+/);
+  // =================================
+  // AUTO REPLY ON
+  // =================================
 
-  const command = parts.shift()?.toLowerCase();
+  if (text.toLowerCase() === ".autoreply on") {
+    settings.autoreply = true;
+    saveSettings(settings);
 
-  if (!command) return;
-
-  const args = parts;
-
-  const reply = await runPlugin(command, msg, args);
-
-  if (!reply) return;
-
-  // Image response
-  if (typeof reply === "object" && reply.type === "image") {
-    await sendImage(
+    await sendMessage(
       from,
-      reply.url,
-      reply.caption || ""
+      "✅ Auto Reply is now ON! 💗"
     );
-  } else {
-    // Text response
-    await sendMessage(from, String(reply));
+
+    return;
+  }
+
+  // =================================
+  // AUTO REPLY OFF
+  // =================================
+
+  if (text.toLowerCase() === ".autoreply off") {
+    settings.autoreply = false;
+    saveSettings(settings);
+
+    await sendMessage(
+      from,
+      "❌ Auto Reply is now OFF!"
+    );
+
+    return;
+  }
+
+  // =================================
+  // COMMAND SYSTEM
+  // =================================
+
+  if (text.startsWith(PREFIX)) {
+    const parts = text
+      .slice(PREFIX.length)
+      .trim()
+      .split(/\s+/);
+
+    const command = parts.shift()?.toLowerCase();
+
+    if (!command) {
+      return;
+    }
+
+    const reply = await runPlugin(command, msg, parts);
+
+    if (!reply) {
+      return;
+    }
+
+    // IMAGE RESPONSE
+
+    if (
+      typeof reply === "object" &&
+      reply.type === "image"
+    ) {
+      await sendImage(
+        from,
+        reply.url,
+        reply.caption || ""
+      );
+    }
+
+    // TEXT RESPONSE
+
+    else {
+      await sendMessage(from, String(reply));
+    }
+
+    return;
+  }
+
+  // =================================
+  // AUTO REPLY MESSAGES
+  // =================================
+
+  if (settings.autoreply) {
+
+    const autoReplies = {
+      "hi": "Hi Mk 🌸",
+      "mk": "Mokuth na oya mokada karanne🌸",
+      "gn": "Good night 🌸",
+      "gm": "Good morning 🌸"
+    };
+
+    const reply = autoReplies[text.toLowerCase()];
+
+    if (reply) {
+      await sendMessage(from, reply);
+    }
   }
 }
 
@@ -326,6 +439,7 @@ SERVER ONLINE
 
 Prefix: ${PREFIX}
 Plugins: ${plugins.size}
+Auto Reply: ${settings.autoreply ? "ON" : "OFF"}
 Port: ${PORT}
 
 🔥 DEW MD STARTED!
